@@ -270,6 +270,8 @@
     .van-stat .num { font-size: 14px; }
   }
 </style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
@@ -296,32 +298,81 @@
 </main>
 
 <script>
-const STORAGE_KEY = 'keyfob_tracker_v1';
+// --- Firebase Setup ---
+firebase.initializeApp({
+  apiKey: "AIzaSyD4aqJ_NEa25ONotE6aSKxI8t73F4wkurM",
+  authDomain: "keyfob-tracker.firebaseapp.com",
+  databaseURL: "https://keyfob-tracker-default-rtdb.firebaseio.com",
+  projectId: "keyfob-tracker",
+  storageBucket: "keyfob-tracker.firebasestorage.app",
+  messagingSenderId: "1026952013598",
+  appId: "1:1026952013598:web:d9e168409546214ae80b0f"
+});
 
-function load() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
-}
+const db = firebase.database();
+const vansRef = db.ref('vans');
 
-function save(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-function initData() {
-  let data = load();
-  if (data.length === 0) {
-    data = Array.from({length: 30}, (_, i) => ({
-      id: crypto.randomUUID(),
-      name: `Van ${String(i + 1).padStart(2, '0')}`,
-      changes: []
-    }));
-    save(data);
-  }
-  return data;
-}
-
-let vans = initData();
+let vans = [];
 let openCards = new Set();
+let loaded = false;
 
+// --- Real-time listener: syncs all changes from any device ---
+vansRef.on('value', (snapshot) => {
+  const data = snapshot.val();
+  if (data) {
+    vans = Object.keys(data).map(id => ({
+      id,
+      name: data[id].name || '',
+      changes: data[id].changes ? Object.values(data[id].changes) : []
+    }));
+    vans.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  } else {
+    vans = [];
+  }
+  if (!loaded) {
+    loaded = true;
+    if (vans.length === 0) seedFleet();
+    else render();
+  } else {
+    render();
+  }
+});
+
+function seedFleet() {
+  const updates = {};
+  for (let i = 1; i <= 30; i++) {
+    const id = 'van-' + String(i).padStart(3, '0');
+    updates[id] = { name: `Van ${String(i).padStart(2, '0')}`, changes: {} };
+  }
+  vansRef.set(updates);
+}
+
+// --- Firebase write helpers ---
+function saveVan(id, data) {
+  vansRef.child(id).update(data);
+}
+
+function removeVan(id) {
+  vansRef.child(id).remove();
+}
+
+function addChangeDate(vanId, date) {
+  vansRef.child(vanId).child('changes').push(date);
+}
+
+function removeChangeDate(vanId, date) {
+  vansRef.child(vanId).child('changes').once('value', (snap) => {
+    const entries = snap.val() || {};
+    for (const [key, val] of Object.entries(entries)) {
+      if (val === date) {
+        vansRef.child(vanId).child('changes').child(key).remove();
+        break;
+      }
+    }
+  });
+}
+
+// --- Display helpers ---
 function fmtDate(iso) {
   const d = new Date(iso + 'T00:00:00');
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -349,6 +400,13 @@ function avgInterval(changes) {
   return Math.round(total / (sorted.length - 1));
 }
 
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML.replace(/"/g, '&quot;');
+}
+
+// --- Render ---
 function renderStats() {
   const total = vans.length;
   const withChanges = vans.filter(v => v.changes.length > 0).length;
@@ -369,7 +427,7 @@ function renderList(filter = '') {
   const filtered = vans.filter(v => v.name.toLowerCase().includes(q));
 
   if (filtered.length === 0) {
-    list.innerHTML = `<div class="no-results">No vans match "${filter}"</div>`;
+    list.innerHTML = `<div class="no-results">${vans.length === 0 ? 'Loading...' : 'No vans match "' + esc(filter) + '"'}</div>`;
     return;
   }
 
@@ -433,12 +491,7 @@ function renderList(filter = '') {
   }).join('');
 }
 
-function esc(s) {
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML.replace(/"/g, '&quot;');
-}
-
+// --- Actions (write to Firebase, UI updates via listener) ---
 function toggleCard(id) {
   if (openCards.has(id)) openCards.delete(id);
   else openCards.add(id);
@@ -446,8 +499,8 @@ function toggleCard(id) {
 }
 
 function renameVan(id, name) {
-  const v = vans.find(v => v.id === id);
-  if (v) { v.name = name.trim() || v.name; save(vans); }
+  const trimmed = name.trim();
+  if (trimmed) saveVan(id, { name: trimmed });
 }
 
 function logChange(id) {
@@ -457,32 +510,23 @@ function logChange(id) {
   const v = vans.find(v => v.id === id);
   if (!v) return;
   if (v.changes.includes(date)) { alert('This date is already logged.'); return; }
-  v.changes.push(date);
-  save(vans);
-  render();
+  addChangeDate(id, date);
 }
 
 function deleteChange(id, date) {
-  const v = vans.find(v => v.id === id);
-  if (!v) return;
-  v.changes = v.changes.filter(d => d !== date);
-  save(vans);
-  render();
+  removeChangeDate(id, date);
 }
 
 function addVan() {
   const num = vans.length + 1;
-  vans.push({ id: crypto.randomUUID(), name: `Van ${String(num).padStart(2, '0')}`, changes: [] });
-  save(vans);
-  render();
+  const id = 'van-' + Date.now();
+  vansRef.child(id).set({ name: `Van ${String(num).padStart(2, '0')}`, changes: {} });
 }
 
 function deleteVan(id) {
   if (!confirm('Remove this van from the fleet?')) return;
-  vans = vans.filter(v => v.id !== id);
   openCards.delete(id);
-  save(vans);
-  render();
+  removeVan(id);
 }
 
 function render() {
@@ -493,6 +537,7 @@ function render() {
 
 document.getElementById('search').addEventListener('input', () => render());
 
+// Show loading state until Firebase connects
 render();
 </script>
 </body>
