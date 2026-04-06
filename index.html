@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Key Fob Battery Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Key Fob">
+<meta name="theme-color" content="#0f1117">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiS2V5IEZvYiBCYXR0ZXJ5IFRyYWNrZXIiLCJzaG9ydF9uYW1lIjoiS2V5IEZvYiIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMGYxMTE3IiwidGhlbWVfY29sb3IiOiIjMGYxMTE3IiwiaWNvbnMiOlt7InNyYyI6ImRhdGE6aW1hZ2Uvc3ZnK3htbCw8c3ZnIHhtbG5zPSdodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2Zycgdmlld0JveD0nMCAwIDEyOCAxMjgnPjxyZWN0IHdpZHRoPScxMjgnIGhlaWdodD0nMTI4JyByeD0nMjgnIGZpbGw9JyMxYTFkMjcnLz48cmVjdCB4PSgyNCcgeT0nMzYnIHdpZHRoPSc4MCcgaGVpZ2h0PSc1Nicgcng9JzEyJyBzdHJva2U9JyM2YzhjZmYnIHN0cm9rZS13aWR0aD0nNCcgZmlsbD0nbm9uZScvPjxjaXJjbGUgY3g9JzQ0JyBjeT0nNjQnIHI9JzgnIGZpbGw9JyM2YzhjZmYnLz48cGF0aCBkPSdNNjggNTZoMjRNNjggNzJoMTgnIHN0cm9rZT0nIzZjOGNmZicgc3Ryb2tlLXdpZHRoPSc0JyBzdHJva2UtbGluZWNhcD0ncm91bmQnLz48L3N2Zz4iLCJzaXplcyI6IjEyOHgxMjgiLCJ0eXBlIjoiaW1hZ2Uvc3ZnK3htbCJ9XX0=">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%231a1d27'/><rect x='34' y='50' width='112' height='80' rx='16' stroke='%236c8cff' stroke-width='6' fill='none'/><circle cx='62' cy='90' r='10' fill='%236c8cff'/><path d='M96 78h34M96 102h26' stroke='%236c8cff' stroke-width='5' stroke-linecap='round'/></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232734;
+    --border: #2e3345;
+    --text: #e4e6ef;
+    --text-dim: #8b8fa3;
+    --accent: #6c8cff;
+    --accent-glow: rgba(108,140,255,0.15);
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fbbf24;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15,17,23,0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-left: calc(24px + env(safe-area-inset-left));
+    padding-right: calc(24px + env(safe-area-inset-right));
+  }
+
+  .header-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+
+  .logo {
+    font-size: 18px; font-weight: 700; white-space: nowrap;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .logo svg { flex-shrink: 0; }
+
+  .search-wrap {
+    flex: 1; min-width: 200px; position: relative;
+  }
+
+  .search-wrap svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-dim); pointer-events: none;
+  }
+
+  .search-wrap input {
+    width: 100%; padding: 9px 12px 9px 38px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); color: var(--text); font-size: 16px;
+    outline: none; transition: border-color 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--text-dim); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 16px; border: none; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-primary {
+    background: var(--accent); color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.15); }
+
+  .btn-ghost {
+    background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
+
+  .btn-danger {
+    background: transparent; color: var(--red); border: 1px solid transparent;
+    padding: 4px 8px; font-size: 12px;
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.1); }
+
+  .btn-sm { padding: 6px 12px; font-size: 13px; }
+
+  main {
+    max-width: 960px; margin: 0 auto; padding: 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    padding-left: calc(24px + env(safe-area-inset-left));
+    padding-right: calc(24px + env(safe-area-inset-right));
+  }
+
+  .fleet-stats {
+    display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+  }
+
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 18px; flex: 1; min-width: 140px;
+  }
+
+  .stat-card .label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-card .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+
+  .van-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .van-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .van-card:hover { border-color: #3d4460; }
+
+  .van-header {
+    display: flex; align-items: center; padding: 16px 18px; gap: 14px;
+    cursor: pointer; user-select: none;
+  }
+
+  .van-icon {
+    width: 40px; height: 40px; border-radius: var(--radius-sm);
+    background: var(--accent-glow); display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0;
+  }
+
+  .van-info { flex: 1; min-width: 0; }
+
+  .van-name {
+    font-weight: 600; font-size: 15px;
+    background: none; border: none; color: var(--text);
+    padding: 2px 6px; margin: -2px -6px;
+    border-radius: 4px; cursor: text; width: auto;
+    max-width: 200px; font-family: inherit;
+  }
+
+  .van-name:hover { background: var(--surface2); }
+  .van-name:focus { background: var(--surface2); outline: 1px solid var(--accent); }
+
+  .van-meta { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  .van-stats {
+    display: flex; gap: 20px; align-items: center; flex-shrink: 0;
+  }
+
+  .van-stat { text-align: center; }
+  .van-stat .num { font-size: 16px; font-weight: 700; }
+  .van-stat .lbl { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.3px; }
+
+  .chevron {
+    color: var(--text-dim); transition: transform 0.2s; flex-shrink: 0;
+  }
+
+  .van-card.open .chevron { transform: rotate(180deg); }
+
+  .van-body {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+
+  .van-card.open .van-body { max-height: 2000px; }
+
+  .van-body-inner {
+    padding: 0 18px 18px; border-top: 1px solid var(--border);
+  }
+
+  .log-form {
+    display: flex; gap: 10px; padding: 14px 0; align-items: center; flex-wrap: wrap;
+  }
+
+  .log-form input[type="date"] {
+    padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-size: 16px;
+    font-family: inherit; outline: none;
+    color-scheme: dark;
+    -webkit-appearance: none; appearance: none;
+    min-height: 44px;
+  }
+
+  .log-form input[type="date"]:focus { border-color: var(--accent); }
+
+  .timeline { margin-top: 8px; }
+
+  .timeline-item {
+    display: flex; align-items: flex-start; gap: 12px; position: relative;
+    padding: 10px 0;
+  }
+
+  .timeline-item:not(:last-child)::before {
+    content: ''; position: absolute; left: 15px; top: 34px;
+    bottom: -10px; width: 1px; background: var(--border);
+  }
+
+  .timeline-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); margin-top: 5px; flex-shrink: 0;
+    position: relative; z-index: 1;
+    box-shadow: 0 0 0 5px var(--surface);
+  }
+
+  .timeline-item:first-child .timeline-dot { background: var(--green); }
+
+  .timeline-content { flex: 1; }
+
+  .timeline-date { font-weight: 600; font-size: 14px; }
+
+  .timeline-gap {
+    font-size: 12px; color: var(--text-dim); margin-top: 2px;
+  }
+
+  .timeline-actions { flex-shrink: 0; }
+
+  .empty-state {
+    text-align: center; padding: 32px; color: var(--text-dim); font-size: 14px;
+  }
+
+  .no-results {
+    text-align: center; padding: 48px 24px; color: var(--text-dim);
+  }
+
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 600;
+  }
+
+  .badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
+  .badge-orange { background: rgba(251,191,36,0.15); color: var(--orange); }
+  .badge-red { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  @media (max-width: 600px) {
+    .header-inner { gap: 10px; }
+    .van-stats { gap: 12px; }
+    .van-header { padding: 12px 14px; }
+    main { padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .fleet-stats { gap: 8px; }
+    .stat-card { min-width: 0; flex-basis: calc(50% - 4px); padding: 10px 14px; }
+    .van-icon { display: none; }
+    .van-name { max-width: 140px; }
+    .log-form { flex-direction: column; align-items: stretch; }
+    .log-form .btn-danger { margin-left: 0; align-self: flex-start; }
+    .timeline-item { gap: 10px; }
+    .search-wrap { min-width: 0; order: 3; flex-basis: 100%; }
+  }
+
+  @media (max-width: 380px) {
+    .stat-card .value { font-size: 18px; }
+    .van-stat .num { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <svg width="24" height="24" fill="none" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3" stroke="#6c8cff" stroke-width="1.8"/><circle cx="8" cy="12" r="1.5" fill="#6c8cff"/><path d="M13 10h4M13 14h3" stroke="#6c8cff" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Key Fob Tracker
+    </div>
+    <div class="search-wrap">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="search" placeholder="Search vans..." autocomplete="off">
+    </div>
+    <button class="btn btn-primary" onclick="addVan()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      Add Van
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="fleet-stats" id="fleet-stats"></div>
+  <div class="van-list" id="van-list"></div>
+</main>
+
+<script>
+const STORAGE_KEY = 'keyfob_tracker_v1';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+}
+
+function save(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function initData() {
+  let data = load();
+  if (data.length === 0) {
+    data = Array.from({length: 30}, (_, i) => ({
+      id: crypto.randomUUID(),
+      name: `Van ${String(i + 1).padStart(2, '0')}`,
+      changes: []
+    }));
+    save(data);
+  }
+  return data;
+}
+
+let vans = initData();
+let openCards = new Set();
+
+function fmtDate(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function daysBetween(a, b) {
+  return Math.round(Math.abs(new Date(a) - new Date(b)) / 86400000);
+}
+
+function fmtDays(n) {
+  if (n === 0) return 'same day';
+  if (n === 1) return '1 day';
+  if (n < 30) return `${n} days`;
+  const m = Math.round(n / 30.44);
+  if (m < 12) return `~${m} month${m > 1 ? 's' : ''}`;
+  const y = (n / 365.25).toFixed(1);
+  return `~${y} yr${y !== '1.0' ? 's' : ''}`;
+}
+
+function avgInterval(changes) {
+  if (changes.length < 2) return null;
+  const sorted = [...changes].sort();
+  let total = 0;
+  for (let i = 1; i < sorted.length; i++) total += daysBetween(sorted[i], sorted[i-1]);
+  return Math.round(total / (sorted.length - 1));
+}
+
+function renderStats() {
+  const total = vans.length;
+  const withChanges = vans.filter(v => v.changes.length > 0).length;
+  const totalChanges = vans.reduce((s, v) => s + v.changes.length, 0);
+  const neverChanged = total - withChanges;
+
+  document.getElementById('fleet-stats').innerHTML = `
+    <div class="stat-card"><div class="label">Fleet Size</div><div class="value">${total}</div></div>
+    <div class="stat-card"><div class="label">Total Changes</div><div class="value">${totalChanges}</div></div>
+    <div class="stat-card"><div class="label">Tracked</div><div class="value">${withChanges}</div></div>
+    <div class="stat-card"><div class="label">No History</div><div class="value" style="color:${neverChanged ? 'var(--orange)' : 'var(--green)'}">${neverChanged}</div></div>
+  `;
+}
+
+function renderList(filter = '') {
+  const list = document.getElementById('van-list');
+  const q = filter.toLowerCase().trim();
+  const filtered = vans.filter(v => v.name.toLowerCase().includes(q));
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="no-results">No vans match "${filter}"</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(v => {
+    const sorted = [...v.changes].sort().reverse();
+    const last = sorted[0];
+    const avg = avgInterval(v.changes);
+    const isOpen = openCards.has(v.id);
+    const today = new Date().toISOString().slice(0, 10);
+
+    let badge = '';
+    if (avg !== null) {
+      if (avg <= 90) badge = '<span class="badge badge-green">Good</span>';
+      else if (avg <= 180) badge = '<span class="badge badge-orange">Monitor</span>';
+      else badge = '<span class="badge badge-red">Overdue</span>';
+    }
+
+    return `
+      <div class="van-card${isOpen ? ' open' : ''}" data-id="${v.id}">
+        <div class="van-header" onclick="toggleCard('${v.id}')">
+          <div class="van-icon">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="10" rx="2" stroke="#6c8cff" stroke-width="1.5"/><circle cx="7" cy="18" r="2" stroke="#6c8cff" stroke-width="1.5"/><circle cx="17" cy="18" r="2" stroke="#6c8cff" stroke-width="1.5"/><path d="M5 8V6a2 2 0 012-2h10a2 2 0 012 2v2" stroke="#6c8cff" stroke-width="1.5"/></svg>
+          </div>
+          <div class="van-info">
+            <input class="van-name" value="${esc(v.name)}" onclick="event.stopPropagation()" onchange="renameVan('${v.id}', this.value)" onkeydown="if(event.key==='Enter')this.blur()" spellcheck="false">
+            <div class="van-meta">${last ? 'Last changed: ' + fmtDate(last) : 'No changes recorded'} ${badge}</div>
+          </div>
+          <div class="van-stats">
+            <div class="van-stat"><div class="num">${v.changes.length}</div><div class="lbl">Changes</div></div>
+            <div class="van-stat"><div class="num">${avg !== null ? fmtDays(avg) : '—'}</div><div class="lbl">Avg Gap</div></div>
+          </div>
+          <svg class="chevron" width="20" height="20" fill="none" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="van-body">
+          <div class="van-body-inner">
+            <div class="log-form">
+              <input type="date" id="date-${v.id}" value="${today}" max="${today}">
+              <button class="btn btn-primary btn-sm" onclick="logChange('${v.id}')">Log Battery Change</button>
+              <button class="btn btn-danger" onclick="deleteVan('${v.id}')" style="margin-left:auto">Remove Van</button>
+            </div>
+            <div class="timeline">
+              ${sorted.length === 0 ? '<div class="empty-state">No battery changes logged yet</div>' :
+                sorted.map((d, i) => {
+                  const gap = i < sorted.length - 1 ? daysBetween(d, sorted[i + 1]) : null;
+                  return `
+                    <div class="timeline-item">
+                      <div class="timeline-dot"></div>
+                      <div class="timeline-content">
+                        <div class="timeline-date">${fmtDate(d)}</div>
+                        ${gap !== null ? `<div class="timeline-gap">${fmtDays(gap)} since previous</div>` : '<div class="timeline-gap">First recorded change</div>'}
+                      </div>
+                      <div class="timeline-actions">
+                        <button class="btn btn-danger" onclick="deleteChange('${v.id}','${d}')">Delete</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML.replace(/"/g, '&quot;');
+}
+
+function toggleCard(id) {
+  if (openCards.has(id)) openCards.delete(id);
+  else openCards.add(id);
+  render();
+}
+
+function renameVan(id, name) {
+  const v = vans.find(v => v.id === id);
+  if (v) { v.name = name.trim() || v.name; save(vans); }
+}
+
+function logChange(id) {
+  const input = document.getElementById(`date-${id}`);
+  const date = input.value;
+  if (!date) return;
+  const v = vans.find(v => v.id === id);
+  if (!v) return;
+  if (v.changes.includes(date)) { alert('This date is already logged.'); return; }
+  v.changes.push(date);
+  save(vans);
+  render();
+}
+
+function deleteChange(id, date) {
+  const v = vans.find(v => v.id === id);
+  if (!v) return;
+  v.changes = v.changes.filter(d => d !== date);
+  save(vans);
+  render();
+}
+
+function addVan() {
+  const num = vans.length + 1;
+  vans.push({ id: crypto.randomUUID(), name: `Van ${String(num).padStart(2, '0')}`, changes: [] });
+  save(vans);
+  render();
+}
+
+function deleteVan(id) {
+  if (!confirm('Remove this van from the fleet?')) return;
+  vans = vans.filter(v => v.id !== id);
+  openCards.delete(id);
+  save(vans);
+  render();
+}
+
+function render() {
+  const q = document.getElementById('search').value;
+  renderStats();
+  renderList(q);
+}
+
+document.getElementById('search').addEventListener('input', () => render());
+
+render();
+</script>
+</body>
+</html>
